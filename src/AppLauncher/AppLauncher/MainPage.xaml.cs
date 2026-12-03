@@ -10,6 +10,7 @@ public partial class MainPage : ContentPage
     private readonly ChangeMarkerDrawable _markerDrawable = new();
     private ProjectViewModel? _observedProject;
     private bool _isInitialized;
+    private bool _isProjectSwitch;
     private string _appliedLogText = String.Empty;
     private string _appliedLogSearch = String.Empty;
 #if WINDOWS
@@ -98,6 +99,7 @@ public partial class MainPage : ContentPage
             this._observedProject.PropertyChanged += this.OnSelectedProjectPropertyChanged;
         }
 
+        this._isProjectSwitch = true;
         this.RefreshLog();
     }
 
@@ -116,8 +118,10 @@ public partial class MainPage : ContentPage
             ProjectViewModel? project = this._viewModel.SelectedProject;
             string text = project?.LogText ?? String.Empty;
             string search = project?.SearchText ?? String.Empty;
+            bool projectSwitched = this._isProjectSwitch;
+            this._isProjectSwitch = false;
 
-            if (this._appliedLogText == text && this._appliedLogSearch == search)
+            if (!projectSwitched && this._appliedLogText == text && this._appliedLogSearch == search)
             {
                 return;
             }
@@ -129,6 +133,15 @@ public partial class MainPage : ContentPage
 #if WINDOWS
             if (this.LogEditor.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.RichEditBox box)
             {
+                if (projectSwitched)
+                {
+                    this._isLogPointerDown = false;
+                    this._isLogRefreshPending = false;
+                    this.ApplyLogText(box, new LogContent(text, search), false);
+                    box.Document.Selection.SetRange(0, 0);
+                    return;
+                }
+
                 if (!searchChanged && (this._isLogPointerDown || box.Document.Selection.Length != 0))
                 {
                     this._appliedLogText = this.LogEditor.Content.Text;
