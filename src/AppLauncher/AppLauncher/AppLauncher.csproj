@@ -42,6 +42,9 @@
 		<CreatePackage>false</CreatePackage>
 		<!-- AppStateStore serializuje přes reflexi; trimming (SdkOnly) by ji jinak vypnul. -->
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+		<!-- Velopack nastavuje HttpClientHandler.MaxAutomaticRedirections, což nativní NSUrlSessionHandler
+		     odmítne (ArgumentOutOfRangeException) a kontrola aktualizací by vždy selhala. -->
+		<UseNativeHttpHandler>false</UseNativeHttpHandler>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(UpdateFeedUrl)' == ''">
