@@ -7,6 +7,11 @@ on:
         description: 'Verze ve formatu SemVer, napriklad 1.0.0'
         required: true
         type: string
+      macos_only:
+        description: 'Jen doplnit macOS balicky do uz vydaneho release (tag musi existovat)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,8 +25,8 @@ env:
   VPK_VERSION: 1.2.0
 
 jobs:
-  release:
-    runs-on: windows-latest
+  version:
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.value }}
       tag: ${{ steps.version.outputs.tag }}
@@ -30,25 +35,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          MACOS_ONLY: ${{ inputs.macos_only }}
+        run: |
+          version=$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]' | sed 's/^v//')
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Verze '$version' neni platny SemVer. Ocekavam MAJOR.MINOR.PATCH, napriklad 1.0.0."
+            exit 1
+          fi
+          tag="v$version"
+          exists=$(git ls-remote --tags origin "refs/tags/$tag")
+          if [ "$MACOS_ONLY" = "true" ]; then
+            if [ -z "$exists" ]; then
+              echo "::error::Tag $tag neexistuje. Rezim 'jen macOS' doplnuje balicky do uz vydaneho release."
+              exit 1
+            fi
+          elif [ -n "$exists" ]; then
+            echo "::error::Tag $tag uz existuje. Zvol vyssi verzi."
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "pre=true" ;; *) echo "pre=false" ;; esac >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    if: ${{ !inputs.macos_only }}
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-
-      - name: Resolve version
-        id: version
-        shell: pwsh
-        run: |
-          $version = '${{ inputs.version }}'.Trim().TrimStart('v')
-          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
-            throw "Verze '$version' neni platny SemVer. Ocekavam MAJOR.MINOR.PATCH, napriklad 1.0.0."
-          }
-          $tag = "v$version"
-          if (git ls-remote --tags origin "refs/tags/$tag") {
-            throw "Tag $tag uz existuje. Zvol vyssi verzi."
-          }
-          "value=$version" >> $env:GITHUB_OUTPUT
-          "tag=$tag" >> $env:GITHUB_OUTPUT
-          if ($version -match '-') { "pre=true" >> $env:GITHUB_OUTPUT } else { "pre=false" >> $env:GITHUB_OUTPUT }
 
       - name: Install MAUI workload
         run: dotnet workload install maui-windows
@@ -62,7 +85,7 @@ jobs:
           -c Release
           -f ${{ env.TARGET_FRAMEWORK }}
           -r win-x64
-          -p:ApplicationDisplayVersion=${{ steps.version.outputs.value }}
+          -p:ApplicationDisplayVersion=${{ needs.version.outputs.version }}
           -p:UpdateFeedUrl=https://github.com/${{ github.repository }}
           -o publish
 
@@ -78,7 +101,7 @@ jobs:
         run: >
           vpk pack
           -u ${{ env.PACK_ID }}
-          -v ${{ steps.version.outputs.value }}
+          -v ${{ needs.version.outputs.version }}
           -p publish
           -e AppLauncher.exe
           --packTitle AppLauncher
@@ -89,25 +112,26 @@ jobs:
           vpk upload github
           --repoUrl https://github.com/${{ github.repository }}
           --token ${{ secrets.GITHUB_TOKEN }}
-          --tag ${{ steps.version.outputs.tag }}
-          --releaseName ${{ steps.version.outputs.value }}
+          --tag ${{ needs.version.outputs.tag }}
+          --releaseName ${{ needs.version.outputs.version }}
           --targetCommitish ${{ github.sha }}
           --publish
-          ${{ steps.version.outputs.pre == 'true' && '--pre' || '' }}
+          ${{ needs.version.outputs.pre == 'true' && '--pre' || '' }}
           -o releases
 
   # macOS build běží až po Windows jobu: ten založí tag a GitHub Release,
   # sem se do něj přes --merge přidají osx balíčky (vlastní kanál "osx").
+  # S volbou macos_only se Windows job přeskočí a balíčky se doplní do existujícího release.
   release-macos:
-    needs: release
+    needs: [version, release]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.release.result == 'success' || (inputs.macos_only && needs.release.result == 'skipped')) }}
     runs-on: macos-latest
 
     steps:
       - uses: actions/checkout@v4
-
-      - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          # V režimu macos_only stavět ze stejného commitu, na kterém je vydaný tag.
+          ref: ${{ inputs.macos_only && needs.version.outputs.tag || github.sha }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -115,6 +139,25 @@ jobs:
 
       - name: Install MAUI workload
         run: dotnet workload install maui
+
+      # .NET for MacCatalyst vyžaduje přesně tu major.minor verzi Xcode, pro kterou byl vydán
+      # (např. pack 26.0.x → Xcode 26.0). Runner má víc verzí Xcode, takže se vybere ta,
+      # která odpovídá nainstalovanému packu. Když na runneru není, kontrola se vypne —
+      # build s novějším minor Xcode obvykle funguje.
+      - name: Select Xcode matching the MacCatalyst workload
+        run: |
+          pack=$(ls -d "${DOTNET_ROOT:-$HOME/.dotnet}"/packs/Microsoft.MacCatalyst.Sdk.net10.0_*/* | sort -V | tail -1)
+          required=$(basename "$(dirname "$pack")" | sed 's/.*_//')
+          echo "MacCatalyst SDK pack: $(basename "$pack"), requires Xcode $required"
+          xcode=$(ls -d /Applications/Xcode_${required}*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$xcode" ]; then
+            sudo xcode-select -s "$xcode/Contents/Developer"
+            echo "Using $xcode"
+          else
+            echo "::warning::Xcode $required is not installed on the runner; building with $(xcodebuild -version | head -1) and ValidateXcodeVersion=false."
+            echo "MAC_EXTRA_BUILD_ARGS=-p:ValidateXcodeVersion=false" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
 
       - name: Install vpk
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
@@ -129,8 +172,9 @@ jobs:
           -c Release
           -f ${{ env.MAC_TARGET_FRAMEWORK }}
           -r ${{ env.MAC_RUNTIME }}
-          -p:ApplicationDisplayVersion=${{ needs.release.outputs.version }}
+          -p:ApplicationDisplayVersion=${{ needs.version.outputs.version }}
           -p:UpdateFeedUrl=https://github.com/${{ github.repository }}
+          ${{ env.MAC_EXTRA_BUILD_ARGS }}
 
       - name: Download previous releases
         continue-on-error: true
@@ -144,7 +188,7 @@ jobs:
         run: >
           vpk pack
           -u ${{ env.PACK_ID }}
-          -v ${{ needs.release.outputs.version }}
+          -v ${{ needs.version.outputs.version }}
           -r osx-arm64
           -p src/AppLauncher/AppLauncher/bin/Release/${{ env.MAC_TARGET_FRAMEWORK }}/${{ env.MAC_RUNTIME }}/AppLauncher.app
           -e AppLauncher
@@ -162,10 +206,10 @@ jobs:
           vpk upload github
           --repoUrl https://github.com/${{ github.repository }}
           --token ${{ secrets.GITHUB_TOKEN }}
-          --tag ${{ needs.release.outputs.tag }}
-          --releaseName ${{ needs.release.outputs.version }}
-          --targetCommitish ${{ github.sha }}
+          --tag ${{ needs.version.outputs.tag }}
+          --releaseName ${{ needs.version.outputs.version }}
+          --targetCommitish ${{ inputs.macos_only && needs.version.outputs.tag || github.sha }}
           --merge
           --publish
-          ${{ needs.release.outputs.pre == 'true' && '--pre' || '' }}
+          ${{ needs.version.outputs.pre == 'true' && '--pre' || '' }}
           -o releases
