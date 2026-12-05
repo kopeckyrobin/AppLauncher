@@ -117,8 +117,9 @@ buildy.
 ## Poznámky
 
 - Aplikace není podepsaná, takže SmartScreen při první instalaci zobrazí varování
-  („Více informací" → „Přesto spustit"). Na macOS Gatekeeper `.pkg` zablokuje — pravé
-  tlačítko → „Otevřít".
+  („Více informací" → „Přesto spustit"). Na macOS Gatekeeper `.pkg` zablokuje — povolit
+  v Nastavení systému → Soukromí a zabezpečení → „Přesto otevřít" (pravé tlačítko → Otevřít
+  od macOS 15 nefunguje).
 - Aktualizace se neaplikuje sama — uživatel ji spustí tlačítkem v pravém horním rohu.
   Před restartem se ukončí všechny běžící spuštěné projekty.
 - Tlačítko aktualizace se zobrazí jen v nainstalované verzi. Při běhu z Visual Studia je

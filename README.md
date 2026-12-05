@@ -28,7 +28,7 @@ Když máš deset mikroslužeb ve třech repozitářích, spouštění přes Vis
 | **Git** | Diff pracovního stromu i posledních 50 commitů, inline / side-by-side, minimapa změn |
 | **Commit & push** | `add --all` → `commit` → `push --set-upstream` přímo z aplikace |
 | **Stash / fetch / push** | `stash push -u` a pop / apply / drop, `fetch --prune`, `pull --ff-only`, samostatný push |
-| **Běh na pozadí** | Zavření okna nechá aplikaci běžet v tray (Windows) / v Docku a horní liště (macOS), běžící projekty jedou dál |
+| **Běh na pozadí** | Zavření okna nechá aplikaci běžet v tray (Windows) / v horní liště (macOS), běžící projekty jedou dál |
 | **Aktualizace** | Velopack, automatická kontrola GitHub Releases, jedním kliknutím stáhne a restartuje |
 
 ## Instalace
@@ -51,9 +51,9 @@ Alternativa bez instalace: `AppLauncher-win-Portable.zip` ze stejného release. 
 
 Stáhni `AppLauncher-osx-Setup.pkg` z [posledního release](https://github.com/kopeckyrobin/AppLauncher/releases/latest) a spusť ho. Instaluje se per-user do `~/Applications/AppLauncher.app`, **nevyžaduje administrátorská práva** a po dokončení se aplikace sama spustí. Aktualizace pak běží stejně jako na Windows (Velopack, tlačítko v pravém horním rohu) — bundle patří tobě, takže ho updater přepíše bez hesla.
 
-> Balíček není podepsaný Developer ID ani notarizovaný, takže Gatekeeper ho při prvním otevření zablokuje. Klikni pravým tlačítkem na `.pkg` → **Otevřít**, případně *Nastavení systému* → *Soukromí a zabezpečení* → **Přesto otevřít**. Samotná aplikace je podepsaná ad-hoc, aktualizace už žádné varování nevyvolají.
+> Balíček není podepsaný Developer ID ani notarizovaný, takže Gatekeeper ho při prvním otevření zablokuje (na macOS 15+ už nefunguje ani pravé tlačítko → Otevřít). Dialog zavři tlačítkem **Hotovo**, pak otevři *Nastavení systému* → *Soukromí a zabezpečení* → **Přesto otevřít**. Nebo karanténu odstraň v terminálu: `xattr -d com.apple.quarantine ~/Downloads/AppLauncher-osx-Setup.pkg`. Samotná aplikace je podepsaná ad-hoc, aktualizace už žádné varování nevyvolají.
 
-Alternativa: `AppLauncher-osx-Portable.zip` — rozbal a přesuň `AppLauncher.app` do složky, do které můžeš zapisovat (např. `~/Applications`); jinak se nebude moct aktualizovat. Stažený zip macOS označí karanténou, první spuštění tedy taky přes pravé tlačítko → **Otevřít**.
+Alternativa: `AppLauncher-osx-Portable.zip` — rozbal a přesuň `AppLauncher.app` do složky, do které můžeš zapisovat (např. `~/Applications`); jinak se nebude moct aktualizovat. Stažený zip macOS označí karanténou, první spuštění tedy taky povol přes *Soukromí a zabezpečení* → **Přesto otevřít** (nebo `xattr -dr com.apple.quarantine ~/Applications/AppLauncher.app`).
 
 Aplikace spuštěná z Finderu nebo Docku dostane od systému jen minimální `PATH`. AppLauncher proto při startu převezme `PATH` z tvého přihlašovacího shellu (`$SHELL -ilc`) a doplní obvyklá umístění .NET SDK (`/usr/local/share/dotnet`, `~/.dotnet`, Homebrew). Když `dotnet` leží mimo výchozí `/usr/local/share/dotnet`, nastaví i `DOTNET_ROOT`, aby se spuštěné apphosty našly runtime.
 
@@ -126,7 +126,7 @@ Git se volá s `GIT_OPTIONAL_LOCKS=0` a `GIT_TERMINAL_PROMPT=0`, takže neblokuj
 - Log drží posledních **2 000 řádků**; starší se zahazují, ale číslování řádků při hledání zůstává správné.
 - Stav `Starting` přejde na `Running`, jakmile se v logu objeví naslouchající URL, nejpozději po 10 sekundách.
 - Windows: zavření okna aplikaci jen schová do oznamovací oblasti — **běžící projekty pokračují**. Ukončit ji úplně jde přes tray menu. Aplikace běží v jediné instanci; spuštění druhé jen aktivuje tu první.
-- macOS: zavření okna aplikaci neukončí — zůstane v Docku a v horní liště a **běžící projekty pokračují**. Okno vrátí klik na ikonu v Docku nebo „Otevřít AppLauncher“ v menu ikony v horní liště, kde je i počet běžících aplikací, „Zastavit vše“ a „Ukončit AppLauncher“. Úplně ji ukončí ⌘Q nebo „Ukončit“, a to včetně všech spuštěných projektů. Jedinou instanci hlídá samotný macOS.
+- macOS: zavření okna (červené tlačítko nebo ⌘W) aplikaci neukončí — okno se skryje, ikona zmizí z Docku, AppLauncher zůstane jen v horní liště a **běžící projekty pokračují**. Okno vrátí „Otevřít AppLauncher“ v menu ikony v horní liště (nebo nové spuštění aplikace z Finderu či Spotlightu), kde je i počet běžících aplikací, „Zastavit vše“ a „Ukončit AppLauncher“. Úplně ji ukončí ⌘Q nebo „Ukončit“, a to včetně všech spuštěných projektů. Jedinou instanci hlídá samotný macOS.
 
 ## Nastavení
 
