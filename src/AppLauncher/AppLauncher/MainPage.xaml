@@ -312,52 +312,46 @@
                                                    Style="{StaticResource CaptionLabel}"
                                                    VerticalOptions="Center" />
 
-                                            <Button Grid.Column="5"
-                                                    Text="&#xED25;"
-                                                    Style="{StaticResource ToolButton}"
-                                                    FontFamily="Segoe MDL2 Assets"
-                                                    HeightRequest="26"
-                                                    WidthRequest="32"
-                                                    FontSize="15"
-                                                    Padding="0"
-                                                    VerticalOptions="Center"
-                                                    ToolTipProperties.Text="Otevřít složku v Průzkumníku"
-                                                    Command="{Binding OpenFolderCommand}" />
+                                            <views:IconButton Grid.Column="5"
+                                                              Icon="{StaticResource IconFolder}"
+                                                              IconColor="{StaticResource TextSecondary}"
+                                                              ButtonStyle="{StaticResource ToolButton}"
+                                                              HeightRequest="26"
+                                                              WidthRequest="32"
+                                                              VerticalOptions="Center"
+                                                              ToolTip="{OnPlatform WinUI='Otevřít složku v Průzkumníku', Default='Otevřít složku ve Finderu'}"
+                                                              Command="{Binding OpenFolderCommand}" />
 
-                                            <Button Grid.Column="6"
-                                                    Text="&#xE756;"
-                                                    Style="{StaticResource ToolButton}"
-                                                    FontFamily="Segoe MDL2 Assets"
-                                                    HeightRequest="26"
-                                                    WidthRequest="32"
-                                                    FontSize="15"
-                                                    Padding="0"
-                                                    VerticalOptions="Center"
-                                                    ToolTipProperties.Text="Otevřít PowerShell ve složce"
-                                                    Command="{Binding OpenTerminalCommand}" />
+                                            <views:IconButton Grid.Column="6"
+                                                              Icon="{StaticResource IconTerminal}"
+                                                              IconColor="{StaticResource TextSecondary}"
+                                                              ButtonStyle="{StaticResource ToolButton}"
+                                                              HeightRequest="26"
+                                                              WidthRequest="32"
+                                                              VerticalOptions="Center"
+                                                              ToolTip="{OnPlatform WinUI='Otevřít PowerShell ve složce', Default='Otevřít Terminál ve složce'}"
+                                                              Command="{Binding OpenTerminalCommand}" />
 
-                                            <Button Grid.Column="7"
-                                                    ImageSource="git_branch.png"
-                                                    Style="{StaticResource ToolButton}"
-                                                    HeightRequest="26"
-                                                    WidthRequest="32"
-                                                    Padding="0"
-                                                    VerticalOptions="Center"
-                                                    IsVisible="{Binding HasGit}"
-                                                    ToolTipProperties.Text="Git diff"
-                                                    Command="{Binding ShowDiffCommand}" />
+                                            <views:IconButton Grid.Column="7"
+                                                              Icon="{StaticResource IconGitBranch}"
+                                                              IconColor="{StaticResource TextSecondary}"
+                                                              ButtonStyle="{StaticResource ToolButton}"
+                                                              HeightRequest="26"
+                                                              WidthRequest="32"
+                                                              VerticalOptions="Center"
+                                                              IsVisible="{Binding HasGit}"
+                                                              ToolTip="Git diff"
+                                                              Command="{Binding ShowDiffCommand}" />
 
-                                            <Button Grid.Column="8"
-                                                    Text="&#xED1A;"
-                                                    Style="{StaticResource ToolButton}"
-                                                    FontFamily="Segoe MDL2 Assets"
-                                                    HeightRequest="26"
-                                                    WidthRequest="32"
-                                                    FontSize="15"
-                                                    Padding="0"
-                                                    VerticalOptions="Center"
-                                                    ToolTipProperties.Text="Skrýt stack"
-                                                    Command="{Binding HideCommand}" />
+                                            <views:IconButton Grid.Column="8"
+                                                              Icon="{StaticResource IconHide}"
+                                                              IconColor="{StaticResource TextSecondary}"
+                                                              ButtonStyle="{StaticResource ToolButton}"
+                                                              HeightRequest="26"
+                                                              WidthRequest="32"
+                                                              VerticalOptions="Center"
+                                                              ToolTip="Skrýt stack"
+                                                              Command="{Binding HideCommand}" />
                                         </Grid>
 
                                         <VerticalStackLayout IsVisible="{Binding IsExpanded}"
@@ -532,12 +526,20 @@
 
                     <Grid RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasSelectedProject}">
 
-                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="16,13" ColumnSpacing="10">
+                        <!-- Dva řádky: v jednom by se toolbar v užším okně (typicky na macOS)
+                             přes název projektu přetáhl, protože sloupec Auto se nezmenšuje. -->
+                        <Grid Grid.Row="0"
+                              RowDefinitions="Auto,Auto"
+                              ColumnDefinitions="*,Auto"
+                              Padding="16,13,16,10"
+                              ColumnSpacing="10"
+                              RowSpacing="10">
                             <VerticalStackLayout Grid.Column="0" Spacing="3">
                                 <HorizontalStackLayout Spacing="9">
                                     <Label Text="{Binding SelectedProject.Name}"
                                            FontSize="15"
                                            FontAttributes="Bold"
+                                           LineBreakMode="TailTruncation"
                                            VerticalOptions="Center" />
                                     <Border BackgroundColor="{StaticResource SuccessSoft}"
                                             Stroke="{StaticResource SuccessBorder}"
@@ -561,29 +563,39 @@
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
 
-                            <HorizontalStackLayout Grid.Column="1" Spacing="8">
-                                <Button Text="{Binding SelectedProject.DisplayUrl}"
-                                        Style="{StaticResource ToolButton}"
-                                        HeightRequest="28"
-                                        TextColor="{StaticResource Accent}"
-                                        IsVisible="{Binding SelectedProject.HasDisplayUrl}"
-                                        Command="{Binding SelectedProject.OpenUrlCommand}" />
-                                <Label Text="Úroveň logu"
+                            <Button Grid.Column="1"
+                                    Text="{Binding SelectedProject.DisplayUrl}"
+                                    Style="{StaticResource ToolButton}"
+                                    HeightRequest="28"
+                                    VerticalOptions="Center"
+                                    TextColor="{StaticResource Accent}"
+                                    IsVisible="{Binding SelectedProject.HasDisplayUrl}"
+                                    Command="{Binding SelectedProject.OpenUrlCommand}" />
+
+                            <Grid Grid.Row="1"
+                                  Grid.ColumnSpan="2"
+                                  ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+                                  ColumnSpacing="8">
+                                <Label Grid.Column="0"
+                                       Text="Úroveň logu"
                                        Style="{StaticResource CaptionLabel}"
                                        VerticalOptions="Center" />
-                                <Picker WidthRequest="130"
+                                <Picker Grid.Column="1"
+                                        WidthRequest="130"
                                         VerticalOptions="Center"
                                         ItemsSource="{Binding SelectedProject.SeverityOptions}"
                                         SelectedIndex="{Binding SelectedProject.SelectedSeverityIndex}" />
-                                <Button Text="Kopírovat"
+                                <Button Grid.Column="3"
+                                        Text="Kopírovat"
                                         Style="{StaticResource ToolButton}"
                                         HeightRequest="28"
                                         Command="{Binding SelectedProject.CopyLogCommand}" />
-                                <Button Text="Vyčistit"
+                                <Button Grid.Column="4"
+                                        Text="Vyčistit"
                                         Style="{StaticResource ToolButton}"
                                         HeightRequest="28"
                                         Command="{Binding SelectedProject.ClearLogCommand}" />
-                            </HorizontalStackLayout>
+                            </Grid>
                         </Grid>
 
                         <Border Grid.Row="1"
@@ -621,7 +633,7 @@
                                        x:Name="LogEditor"
                                        Margin="10,6,10,10"
                                        TextColor="{StaticResource TextSecondary}"
-                                       FontFamily="Consolas"
+                                       FontFamily="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}"
                                        FontSize="12" />
                     </Grid>
                 </Grid>
@@ -865,7 +877,7 @@
                                             <Label Grid.Column="0"
                                                    Text="{Binding StatusCode}"
                                                    TextColor="{Binding StatusColor}"
-                                                   FontFamily="Consolas"
+                                                   FontFamily="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}"
                                                    FontSize="11"
                                                    FontAttributes="Bold"
                                                    VerticalOptions="Center" />

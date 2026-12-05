@@ -42,6 +42,19 @@ public partial class MainPage : ContentPage
         this._viewModel.Shutdown();
     }
 
+    public string RunningLabel
+    {
+        get { return this._viewModel.RunningLabel; }
+    }
+
+    public void StopAll()
+    {
+        if (this._viewModel.StopAllCommand.CanExecute(null))
+        {
+            this._viewModel.StopAllCommand.Execute(null);
+        }
+    }
+
     protected override void OnAppearing()
     {
         base.OnAppearing();
@@ -155,6 +168,12 @@ public partial class MainPage : ContentPage
                 return;
             }
 #endif
+
+            if (projectSwitched)
+            {
+                // Prázdný mezistav: handler pak u nového logu odroluje na konec.
+                this.LogEditor.Content = LogContent.Empty;
+            }
 
             this.LogEditor.Content = new LogContent(text, search);
         });

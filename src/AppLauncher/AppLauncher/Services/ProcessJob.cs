@@ -8,7 +8,8 @@ public static class ProcessJob
     private const int ExtendedLimitInformation = 9;
     private const uint LimitKillOnJobClose = 0x00002000;
 
-    private static readonly nint Handle = Create();
+    // Job object existuje jen na Windows; jinde se procesy ukončují přes Kill(entireProcessTree).
+    private static readonly nint Handle = OperatingSystem.IsWindows() ? Create() : 0;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct IoCounters

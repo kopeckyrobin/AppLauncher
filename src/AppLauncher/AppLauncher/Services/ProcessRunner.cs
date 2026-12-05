@@ -16,6 +16,8 @@ public sealed class ProcessRunner
 {
     private const string DisableNodeReuseVariable = "MSBUILDDISABLENODEREUSE";
 
+    private static readonly string ExecutableExtension = OperatingSystem.IsWindows() ? ".exe" : String.Empty;
+
     private readonly ConcurrentQueue<string> _pendingOutput = new();
     private volatile Process? _process;
     private volatile bool _stopRequested;
@@ -38,7 +40,7 @@ public sealed class ProcessRunner
             builder.Append(" -f ").Append(targetFramework);
         }
 
-        builder.Append(" && ").Append(Path.GetFileNameWithoutExtension(projectFilePath)).Append(".exe");
+        builder.Append(" && ").Append(Path.GetFileNameWithoutExtension(projectFilePath)).Append(ExecutableExtension);
         return builder.ToString();
     }
 
@@ -70,7 +72,14 @@ public sealed class ProcessRunner
         {
             if (!process.HasExited)
             {
-                process.Kill(entireProcessTree: true);
+                if (OperatingSystem.IsWindows())
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                else
+                {
+                    ProcessTree.Kill(process.Id);
+                }
             }
 
             if (waitForExitMilliseconds > 0)
@@ -187,12 +196,16 @@ public sealed class ProcessRunner
             return null;
         }
 
-        if (targetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (OperatingSystem.IsWindows() && targetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
             return File.Exists(targetPath) ? targetPath : null;
         }
 
-        string candidate = Path.ChangeExtension(targetPath, ".exe");
+        // Na macOS/Linuxu je apphost soubor bez přípony vedle .dll.
+        string candidate = OperatingSystem.IsWindows()
+            ? Path.ChangeExtension(targetPath, ".exe")
+            : Path.Combine(Path.GetDirectoryName(targetPath) ?? String.Empty, Path.GetFileNameWithoutExtension(targetPath));
+
         return File.Exists(candidate) ? candidate : null;
     }
 
@@ -223,7 +236,11 @@ public sealed class ProcessRunner
             return projectDirectory;
         }
 
-        return Path.GetFullPath(profile.WorkingDirectory, projectDirectory);
+        string workingDirectory = OperatingSystem.IsWindows()
+            ? profile.WorkingDirectory
+            : profile.WorkingDirectory.Replace('\\', '/');
+
+        return Path.GetFullPath(workingDirectory, projectDirectory);
     }
 
     private async Task<int> RunProcessAsync(
@@ -265,6 +282,8 @@ public sealed class ProcessRunner
         process.Start();
         this._process = process;
         ProcessJob.Assign(process);
+        ChildProcessTracker.Track(process, fileName);
+        int processId = process.Id;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
@@ -273,8 +292,15 @@ public sealed class ProcessRunner
             this.Stop();
         }
 
-        await process.WaitForExitAsync();
-        process.WaitForExit();
+        try
+        {
+            await process.WaitForExitAsync();
+            process.WaitForExit();
+        }
+        finally
+        {
+            ChildProcessTracker.Untrack(processId);
+        }
 
         this._process = null;
         return process.ExitCode;

@@ -1,19 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-		<OutputType>WinExe</OutputType>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-maccatalyst</TargetFrameworks>
+		<OutputType>Exe</OutputType>
 		<RootNamespace>AppLauncher</RootNamespace>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-
-		<WindowsPackageType>None</WindowsPackageType>
-		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
-		<SelfContained>true</SelfContained>
-		<WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-		<PublishReadyToRun>false</PublishReadyToRun>
 
 		<ApplicationTitle>AppLauncher</ApplicationTitle>
 		<ApplicationId>cz.kopecky.applauncher</ApplicationId>
@@ -23,10 +18,30 @@
 		<ApplicationVersion>1</ApplicationVersion>
 		<Version>$(ApplicationDisplayVersion)</Version>
 
+	</PropertyGroup>
+
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<OutputType>WinExe</OutputType>
+		<WindowsPackageType>None</WindowsPackageType>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<SelfContained>true</SelfContained>
+		<WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+		<PublishReadyToRun>false</PublishReadyToRun>
+
 		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
 
 		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+	</PropertyGroup>
+
+	<!-- macOS (Mac Catalyst): mimo App Store, bez sandboxu — aplikace spouští dotnet a git
+	     a čte libovolné složky s repozitáři. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+		<SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+		<CodesignEntitlements>Platforms\MacCatalyst\AppLauncher.entitlements</CodesignEntitlements>
+		<CreatePackage>false</CreatePackage>
+		<!-- AppStateStore serializuje přes reflexi; trimming (SdkOnly) by ji jinak vypnul. -->
+		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(UpdateFeedUrl)' == ''">
@@ -46,7 +61,6 @@
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#12141A" />
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#12141A" BaseSize="128,128" />
 		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\git_branch.svg" BaseSize="16,16" />
 		<MauiFont Include="Resources\Fonts\*" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
