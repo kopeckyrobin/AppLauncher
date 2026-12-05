@@ -19,6 +19,17 @@ osx balíčky. Trvá to zhruba 10–15 minut.
 Release se nevytváří ručně přes web — vytvoří ho workflow. Pokud tag pro danou verzi už
 existuje, workflow skončí chybou.
 
+### Doplnění macOS balíčků do vydaného release
+
+Když Windows část proběhne a macOS job selže, tag a release už existují a stejnou verzi nejde
+vydat znovu. Workflow se pak spustí s tou samou verzí a zaškrtnutou volbou **macos_only**:
+Windows job se přeskočí a macOS balíčky se sestaví z commitu tagu a přidají do existujícího
+release.
+
+macOS job vybírá Xcode podle nainstalovaného MacCatalyst workloadu (pack `26.0.x` vyžaduje
+Xcode 26.0). Když odpovídající Xcode na runneru není, staví s `ValidateXcodeVersion=false`
+a v logu je varování.
+
 ## Verzování
 
 Verze je SemVer a zadává se při spuštění workflow. Hodnota `ApplicationDisplayVersion`
