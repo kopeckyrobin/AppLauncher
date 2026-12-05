@@ -46,6 +46,8 @@ public partial class App : Application
 
 #if MACCATALYST
         this.EnsureMenuBarItem();
+        window.Created += (_, _) => this.AttachMainWindowSoon();
+        window.Activated += (_, _) => this._menuBarItem?.AttachMainWindow();
 #else
         window.Destroying += (_, _) => page.Shutdown();
 #endif
@@ -72,6 +74,7 @@ public partial class App : Application
             this._menuBarItem.OpenRequested += (_, _) => this.ShowMainWindow();
             this._menuBarItem.StopAllRequested += (_, _) => this._page?.StopAll();
             this._menuBarItem.QuitRequested += (_, _) => QuitWithProjects();
+            this._menuBarItem.ApplicationActivated += (_, _) => this.OnApplicationActivated();
         }
         catch (Exception exception)
         {
@@ -90,8 +93,38 @@ public partial class App : Application
         Environment.Exit(0);
     }
 
-    private void ShowMainWindow()
+    private void AttachMainWindowSoon()
     {
+        // NSWindow vzniká až po vytvoření scény, proto se připojí s malým zpožděním.
+        this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => this._menuBarItem?.AttachMainWindow());
+    }
+
+    /// <summary>Skryje hlavní okno (červené tlačítko / ⌘W) — AppLauncher zůstane jen v horní liště.</summary>
+    public void HideMainWindow()
+    {
+        this._menuBarItem?.AttachMainWindow();
+        this._menuBarItem?.HideMainWindow();
+    }
+
+    /// <summary>
+    /// Volá se při aktivaci aplikace (např. znovu spuštěné z Finderu nebo Spotlightu): skryté okno
+    /// se zase ukáže.
+    /// </summary>
+    private void OnApplicationActivated()
+    {
+        if (this._menuBarItem?.IsMainWindowHidden == true)
+        {
+            this.ShowMainWindow();
+        }
+    }
+
+    public void ShowMainWindow()
+    {
+        if (this._menuBarItem?.ShowMainWindow() == true)
+        {
+            return;
+        }
+
         MenuBarItem.ActivateApplication();
 
         Window? existing = this.Windows.FirstOrDefault();

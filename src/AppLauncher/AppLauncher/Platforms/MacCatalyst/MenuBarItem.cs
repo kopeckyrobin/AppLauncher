@@ -20,6 +20,7 @@ public sealed class MenuBarItem : NSObject
     private readonly Func<string> _statusText;
     private readonly IntPtr _statusItem;
     private readonly IntPtr _statusLine;
+    private IntPtr _mainWindow;
 
     public MenuBarItem(Func<string> statusText)
     {
@@ -61,6 +62,11 @@ public sealed class MenuBarItem : NSObject
 
         SendPtr(menu, "setDelegate:", this.Handle);
         SendPtr(this._statusItem, "setMenu:", menu);
+
+        // Aktivace aplikace (znovuspuštění z Finderu, Spotlightu, ⌘Tab) skryté okno zase ukáže.
+        NSNotificationCenter.DefaultCenter.AddObserver(
+            new NSString("NSApplicationDidBecomeActiveNotification"),
+            _ => this.ApplicationActivated?.Invoke(this, EventArgs.Empty));
     }
 
     public event EventHandler? OpenRequested;
@@ -69,9 +75,96 @@ public sealed class MenuBarItem : NSObject
 
     public event EventHandler? QuitRequested;
 
+    public event EventHandler? ApplicationActivated;
+
+    /// <summary>True, když je hlavní okno skryté a AppLauncher žije jen v horní liště.</summary>
+    public bool IsMainWindowHidden { get; private set; }
+
+    /// <summary>
+    /// Najde NSWindow hlavního okna a přesměruje jeho zavírací tlačítko na skrytí okna. Okno se tak
+    /// nezničí (Mac Catalyst by jednoscénovou aplikaci ukončil a MAUI stránku do nového okna
+    /// nepřepojí), jen se schová — stejně jako na Windows do oznamovací oblasti.
+    /// </summary>
+    public void AttachMainWindow()
+    {
+        if (this._mainWindow != IntPtr.Zero)
+        {
+            return;
+        }
+
+        IntPtr windows = Send(SharedApplication(), "windows");
+        nuint count = objc_msgSend_nuint(windows, Selector.GetHandle("count"));
+
+        for (nuint index = 0; index < count; index++)
+        {
+            IntPtr window = objc_msgSend_index(windows, Selector.GetHandle("objectAtIndex:"), index);
+
+            // NSWindowStyleMaskTitled — ikona v liště ani pomocná okna titulek nemají.
+            if ((objc_msgSend_nuint(window, Selector.GetHandle("styleMask")) & 1) == 0)
+            {
+                continue;
+            }
+
+            // NSWindowCloseButton = 0
+            IntPtr closeButton = objc_msgSend_index(window, Selector.GetHandle("standardWindowButton:"), 0);
+            if (closeButton == IntPtr.Zero)
+            {
+                continue;
+            }
+
+            SendPtr(closeButton, "setTarget:", this.Handle);
+            SendPtr(closeButton, "setAction:", Selector.GetHandle("hideMainWindow:"));
+
+            this._mainWindow = Send(window, "retain");
+            return;
+        }
+    }
+
+    public void HideMainWindow()
+    {
+        if (this._mainWindow == IntPtr.Zero)
+        {
+            return;
+        }
+
+        SendPtr(this._mainWindow, "orderOut:", IntPtr.Zero);
+        this.IsMainWindowHidden = true;
+        SetDockIconVisible(false);
+    }
+
+    /// <summary>Znovu zobrazí skryté hlavní okno. Vrací false, pokud okno ještě není připojené.</summary>
+    public bool ShowMainWindow()
+    {
+        if (this._mainWindow == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        SetDockIconVisible(true);
+        this.IsMainWindowHidden = false;
+        SendPtr(this._mainWindow, "makeKeyAndOrderFront:", IntPtr.Zero);
+        ActivateApplication();
+        return true;
+    }
+
+    [Export("hideMainWindow:")]
+    public void HideMainWindow(NSObject sender)
+    {
+        this.HideMainWindow();
+    }
+
     public static void ActivateApplication()
     {
         SendBool(SharedApplication(), "activateIgnoringOtherApps:", true);
+    }
+
+    /// <summary>
+    /// Zobrazí nebo skryje ikonu v Docku (NSApplicationActivationPolicyRegular / Accessory).
+    /// Bez okna žije AppLauncher jen v horní liště, stejně jako na Windows v oznamovací oblasti.
+    /// </summary>
+    public static void SetDockIconVisible(bool visible)
+    {
+        objc_msgSend_long(SharedApplication(), Selector.GetHandle("setActivationPolicy:"), visible ? 0 : 1);
     }
 
     [Export("menuWillOpen:")]
@@ -178,6 +271,16 @@ public sealed class MenuBarItem : NSObject
 
     [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
     private static extern IntPtr objc_msgSend_double(IntPtr receiver, IntPtr selector, double argument);
+
+    [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+    private static extern nuint objc_msgSend_nuint(IntPtr receiver, IntPtr selector);
+
+    [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+    private static extern IntPtr objc_msgSend_index(IntPtr receiver, IntPtr selector, nuint index);
+
+    [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool objc_msgSend_long(IntPtr receiver, IntPtr selector, nint argument);
 
     [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
     private static extern void objc_msgSend_bool(IntPtr receiver, IntPtr selector, [MarshalAs(UnmanagedType.I1)] bool argument);
