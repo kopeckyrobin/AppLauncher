@@ -149,8 +149,9 @@ public sealed class UpdateViewModel : ObservableBase
                 this.SetStage(UpdateStage.Available);
             }
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            Console.Error.WriteLine("Kontrola aktualizací selhala: " + exception);
         }
         finally
         {
