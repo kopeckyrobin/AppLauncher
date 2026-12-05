@@ -8,6 +8,9 @@ namespace AppLauncher;
 public partial class App : Application
 {
     private MainPage? _page;
+#if MACCATALYST
+    private MenuBarItem? _menuBarItem;
+#endif
 
 #if WINDOWS
     private TrayIcon? _trayIcon;
@@ -21,10 +24,16 @@ public partial class App : Application
         this.InitializeComponent();
     }
 
+    public void Shutdown()
+    {
+        this._page?.Shutdown();
+    }
+
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        MainPage page = new();
-        this._page = page;
+        // Na macOS se okno zavírá, ale aplikace běží dál (v Docku a v horní liště). Nové okno
+        // (klik na ikonu v Docku nebo "Otevřít") proto dostane stejnou stránku i se stavem běžících projektů.
+        MainPage page = this._page ??= new MainPage();
 
         Window window = new(page)
         {
@@ -35,7 +44,11 @@ public partial class App : Application
             MinimumHeight = 600
         };
 
+#if MACCATALYST
+        this.EnsureMenuBarItem();
+#else
         window.Destroying += (_, _) => page.Shutdown();
+#endif
 
 #if WINDOWS
         window.Destroying += (_, _) => this.ReleaseTrayIcon();
@@ -44,6 +57,53 @@ public partial class App : Application
 
         return window;
     }
+
+#if MACCATALYST
+    private void EnsureMenuBarItem()
+    {
+        if (this._menuBarItem is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            this._menuBarItem = new MenuBarItem(() => this._page?.RunningLabel ?? String.Empty);
+            this._menuBarItem.OpenRequested += (_, _) => this.ShowMainWindow();
+            this._menuBarItem.StopAllRequested += (_, _) => this._page?.StopAll();
+            this._menuBarItem.QuitRequested += (_, _) => QuitWithProjects();
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine("Ikonu v horní liště se nepodařilo vytvořit: " + exception.Message);
+        }
+    }
+
+    /// <summary>
+    /// Ukončí AppLauncher i se všemi spuštěnými projekty. Mac Catalyst nemá veřejné API pro
+    /// ukončení aplikace a <c>[NSApp terminate:]</c> ignoruje, proto se proces ukončí přímo.
+    /// </summary>
+    public static void QuitWithProjects()
+    {
+        (Current as App)?.Shutdown();
+        Services.ChildProcessTracker.KillAll();
+        Environment.Exit(0);
+    }
+
+    private void ShowMainWindow()
+    {
+        MenuBarItem.ActivateApplication();
+
+        Window? existing = this.Windows.FirstOrDefault();
+        if (existing is not null)
+        {
+            this.ActivateWindow(existing);
+            return;
+        }
+
+        this.OpenWindow(this.CreateWindow(null));
+    }
+#endif
 
 #if WINDOWS
     private void AttachBackgroundMode(Window window)

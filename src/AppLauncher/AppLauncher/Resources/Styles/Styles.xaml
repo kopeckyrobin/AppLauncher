@@ -2,6 +2,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
+    <!-- Ikony 16×16 kreslené tahem (Views/IconButton) — stejné na Windows i macOS. -->
+    <PathGeometry x:Key="IconFolder"
+                  Figures="M1.5,3.5 L6,3.5 L7.5,5 L14.5,5 L14.5,12.5 L1.5,12.5 Z" />
+    <PathGeometry x:Key="IconTerminal"
+                  Figures="M1.5,2.5 L14.5,2.5 L14.5,13.5 L1.5,13.5 Z M4.5,6 L7,8 L4.5,10 M8.5,10.5 L11.5,10.5" />
+    <PathGeometry x:Key="IconGitBranch"
+                  Figures="M4.5,4.5 L4.5,11.5 M11.5,4.5 L11.5,6 C11.5,8.5 9,9 4.5,10.5 M3,3 A1.5,1.5 0 1 0 6,3 A1.5,1.5 0 1 0 3,3 Z M3,13 A1.5,1.5 0 1 0 6,13 A1.5,1.5 0 1 0 3,13 Z M10,3 A1.5,1.5 0 1 0 13,3 A1.5,1.5 0 1 0 10,3 Z" />
+    <PathGeometry x:Key="IconHide"
+                  Figures="M1.5,8 C3.5,4.5 12.5,4.5 14.5,8 C12.5,11.5 3.5,11.5 1.5,8 Z M6,8 A2,2 0 1 0 10,8 A2,2 0 1 0 6,8 Z M2.5,2.5 L13.5,13.5" />
+
     <Style TargetType="Page" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{StaticResource Canvas}" />
     </Style>
@@ -25,7 +35,7 @@
     </Style>
 
     <Style x:Key="MonoLabel" TargetType="Label">
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
     </Style>
@@ -123,7 +133,7 @@
     </Style>
 
     <Style x:Key="DiffGutterLabel" TargetType="Label">
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="TextColor" Value="{StaticResource DiffLineNumber}" />
         <Setter Property="HorizontalTextAlignment" Value="End" />
@@ -132,7 +142,7 @@
     </Style>
 
     <Style x:Key="DiffTextLabel" TargetType="Label">
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="LineBreakMode" Value="CharacterWrap" />
         <Setter Property="VerticalOptions" Value="Fill" />
@@ -140,7 +150,7 @@
     </Style>
 
     <Style x:Key="DiffSignLabel" TargetType="Label">
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
         <Setter Property="VerticalOptions" Value="Fill" />
@@ -148,7 +158,7 @@
     </Style>
 
     <Style x:Key="DiffHunkLabel" TargetType="Label">
-        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontFamily" Value="{OnPlatform WinUI=Consolas, MacCatalyst=Menlo}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="TextColor" Value="{StaticResource DiffHunkText}" />
         <Setter Property="Padding" Value="14,5" />

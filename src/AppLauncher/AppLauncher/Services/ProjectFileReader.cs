@@ -54,11 +54,24 @@ public static partial class ProjectFileReader
 
     private static string SelectPreferredFramework(List<string> frameworks)
     {
-        foreach (string framework in frameworks)
+        if (OperatingSystem.IsWindows())
         {
-            if (framework.Contains("-windows", StringComparison.OrdinalIgnoreCase))
+            foreach (string framework in frameworks)
             {
-                return framework;
+                if (framework.Contains("-windows", StringComparison.OrdinalIgnoreCase))
+                {
+                    return framework;
+                }
+            }
+        }
+        else
+        {
+            foreach (string framework in frameworks)
+            {
+                if (framework.Contains("-macos", StringComparison.OrdinalIgnoreCase))
+                {
+                    return framework;
+                }
             }
         }
 

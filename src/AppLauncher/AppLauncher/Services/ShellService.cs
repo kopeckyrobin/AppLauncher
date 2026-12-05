@@ -11,6 +11,12 @@ public static class ShellService
             return;
         }
 
+        if (IsMac)
+        {
+            StartOpen(directoryPath);
+            return;
+        }
+
         Start(new ProcessStartInfo
         {
             FileName = directoryPath,
@@ -22,6 +28,12 @@ public static class ShellService
     {
         if (!Directory.Exists(directoryPath))
         {
+            return;
+        }
+
+        if (IsMac)
+        {
+            StartOpen("-a", "Terminal", directoryPath);
             return;
         }
 
@@ -43,6 +55,28 @@ public static class ShellService
             WorkingDirectory = directoryPath,
             UseShellExecute = true
         });
+    }
+
+    private static bool IsMac
+    {
+        get { return OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst(); }
+    }
+
+    private static bool StartOpen(params string[] arguments)
+    {
+        ProcessStartInfo startInfo = new()
+        {
+            FileName = "/usr/bin/open",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        foreach (string argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        return Start(startInfo);
     }
 
     private static bool Start(ProcessStartInfo startInfo)

@@ -36,7 +36,8 @@ public static partial class SolutionReader
                 continue;
             }
 
-            string normalized = relativePath.Replace('/', Path.DirectorySeparatorChar);
+            // .sln z Visual Studia používá zpětná lomítka, .slnx dopředná; na macOS je '\' běžný znak.
+            string normalized = relativePath.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar);
             string fullPath = Path.GetFullPath(Path.Combine(solutionDirectory, normalized));
 
             if (File.Exists(fullPath) && seen.Add(fullPath))

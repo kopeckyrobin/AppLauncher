@@ -4,7 +4,7 @@ Desktopový launcher pro .NET repozitáře. Na jednom místě zobrazí všechny 
 
 [![release](https://img.shields.io/github/v/release/kopeckyrobin/AppLauncher)](https://github.com/kopeckyrobin/AppLauncher/releases/latest)
 [![build](https://github.com/kopeckyrobin/AppLauncher/actions/workflows/release.yml/badge.svg)](https://github.com/kopeckyrobin/AppLauncher/actions/workflows/release.yml)
-![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue)
+![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-blue)
 ![dotnet](https://img.shields.io/badge/.NET-10-512BD4)
 
 <!-- Screenshot: nahraj obrázek do docs/screenshot.png a odkomentuj řádek níže.
@@ -28,7 +28,7 @@ Když máš deset mikroslužeb ve třech repozitářích, spouštění přes Vis
 | **Git** | Diff pracovního stromu i posledních 50 commitů, inline / side-by-side, minimapa změn |
 | **Commit & push** | `add --all` → `commit` → `push --set-upstream` přímo z aplikace |
 | **Stash / fetch / push** | `stash push -u` a pop / apply / drop, `fetch --prune`, `pull --ff-only`, samostatný push |
-| **Běh na pozadí** | Zavření okna schová aplikaci do tray, běžící projekty jedou dál |
+| **Běh na pozadí** | Zavření okna nechá aplikaci běžet v tray (Windows) / v Docku a horní liště (macOS), běžící projekty jedou dál |
 | **Aktualizace** | Velopack, automatická kontrola GitHub Releases, jedním kliknutím stáhne a restartuje |
 
 ## Instalace
@@ -37,15 +37,29 @@ Když máš deset mikroslužeb ve třech repozitářích, spouštění přes Vis
 
 **Požadavky pro spouštěné projekty:** [.NET SDK](https://dotnet.microsoft.com/download) v `PATH` (aplikace volá `dotnet run`) a [Git](https://git-scm.com/) v `PATH`, pokud chceš používat diff panel.
 
+### Windows
+
 Stáhni `AppLauncher-win-Setup.exe` z [posledního release](https://github.com/kopeckyrobin/AppLauncher/releases/latest) a spusť ho. Instaluje se per-user do `%LocalAppData%\AppLauncher` a **nevyžaduje administrátorská práva**.
 
 > Aplikace není code-signed, takže SmartScreen při první instalaci zobrazí varování — *Více informací* → *Přesto spustit*.
 
 Alternativa bez instalace: `AppLauncher-win-Portable.zip` ze stejného release. Portable verze se ale sama neaktualizuje.
 
+### macOS
+
+**Požadavky:** macOS 12 Monterey nebo novější, Apple Silicon (arm64).
+
+Stáhni `AppLauncher-osx-Setup.pkg` z [posledního release](https://github.com/kopeckyrobin/AppLauncher/releases/latest) a spusť ho. Instaluje se per-user do `~/Applications/AppLauncher.app`, **nevyžaduje administrátorská práva** a po dokončení se aplikace sama spustí. Aktualizace pak běží stejně jako na Windows (Velopack, tlačítko v pravém horním rohu) — bundle patří tobě, takže ho updater přepíše bez hesla.
+
+> Balíček není podepsaný Developer ID ani notarizovaný, takže Gatekeeper ho při prvním otevření zablokuje. Klikni pravým tlačítkem na `.pkg` → **Otevřít**, případně *Nastavení systému* → *Soukromí a zabezpečení* → **Přesto otevřít**. Samotná aplikace je podepsaná ad-hoc, aktualizace už žádné varování nevyvolají.
+
+Alternativa: `AppLauncher-osx-Portable.zip` — rozbal a přesuň `AppLauncher.app` do složky, do které můžeš zapisovat (např. `~/Applications`); jinak se nebude moct aktualizovat. Stažený zip macOS označí karanténou, první spuštění tedy taky přes pravé tlačítko → **Otevřít**.
+
+Aplikace spuštěná z Finderu nebo Docku dostane od systému jen minimální `PATH`. AppLauncher proto při startu převezme `PATH` z tvého přihlašovacího shellu (`$SHELL -ilc`) a doplní obvyklá umístění .NET SDK (`/usr/local/share/dotnet`, `~/.dotnet`, Homebrew). Když `dotnet` leží mimo výchozí `/usr/local/share/dotnet`, nastaví i `DOTNET_ROOT`, aby se spuštěné apphosty našly runtime.
+
 ## Rychlý start
 
-1. Spusť AppLauncher. Ve výchozím stavu skenuje `%UserProfile%\source\repos`.
+1. Spusť AppLauncher. Ve výchozím stavu skenuje `%UserProfile%\source\repos` (na macOS `~/Developer`, pokud existuje, jinak `~/source/repos`).
 2. Není-li to tvoje složka, klikni na cestu v hlavičce a vyber jinou — volba se uloží.
 3. Rozbal repozitář, u projektu vyber launch profil a klikni **Run**.
 4. Log běží v pravém panelu. Jakmile se objeví `Now listening on`, u projektu se zobrazí port a odkaz na otevření v prohlížeči.
@@ -74,9 +88,9 @@ Pravidla:
 - Projekt se zobrazí, jen pokud má `Properties/launchSettings.json` s aspoň jedním profilem, kde `commandName` je `Project` (nebo chybí).
 - Projekt zapsaný ve víc řešeních se zobrazí jen jednou, u prvního z nich.
 
-**Multi-target projekty:** má-li `.csproj` víc TFM, aplikace vybere jeden a přidá ho na příkazovou řádku jako `-f`. Preferuje framework s `-windows`, jinak první bez pomlčky.
+**Multi-target projekty:** má-li `.csproj` víc TFM, aplikace vybere jeden a přidá ho na příkazovou řádku jako `-f`. Na Windows preferuje framework s `-windows`, na macOS s `-macos`, jinak první bez pomlčky.
 
-Projekt se nejdřív sestaví (`dotnet build`) a pak se spustí přímo sestavené `.exe` s proměnnými z vybraného launch profilu (`environmentVariables`, `applicationUrl` jako `ASPNETCORE_URLS`, `commandLineArgs`, `workingDirectory`). Nad aplikací tak nevisí proces `dotnet run`. Všem spouštěným procesům se nastavuje `MSBUILDDISABLENODEREUSE=1`, takže po buildu nezůstávají viset MSBuild uzly. Nepodaří-li se najít výstup, použije se `dotnet run --no-build`.
+Projekt se nejdřív sestaví (`dotnet build`) a pak se spustí přímo sestavený apphost (`.exe` na Windows, soubor bez přípony na macOS) s proměnnými z vybraného launch profilu (`environmentVariables`, `applicationUrl` jako `ASPNETCORE_URLS`, `commandLineArgs`, `workingDirectory`). Nad aplikací tak nevisí proces `dotnet run`. Všem spouštěným procesům se nastavuje `MSBUILDDISABLENODEREUSE=1`, takže po buildu nezůstávají viset MSBuild uzly. Nepodaří-li se najít výstup, použije se `dotnet run --no-build`.
 
 Spouštěné příkazy jsou vidět v logu:
 
@@ -107,15 +121,16 @@ Git se volá s `GIT_OPTIONAL_LOCKS=0` a `GIT_TERMINAL_PROMPT=0`, takže neblokuj
 ## Chování procesů
 
 - Každý spuštěný projekt je potomek AppLauncheru bez vlastního okna, stdout i stderr jsou přesměrované do logu (UTF-8).
-- Procesy jsou přiřazené do Windows **job objectu** s `KILL_ON_JOB_CLOSE` — když AppLauncher spadne nebo ho ukončíš, nezůstanou viset osiřelé `dotnet` procesy.
+- Na Windows jsou procesy přiřazené do **job objectu** s `KILL_ON_JOB_CLOSE` — když AppLauncher spadne nebo ho ukončíš, nezůstanou viset osiřelé `dotnet` procesy. Na macOS job object není: procesy se zabijí při ⌘Q, při „Ukončit“ v horní liště i při SIGTERM/SIGINT/SIGHUP. Jejich PID se navíc zapisují do `children.json` vedle nastavení, takže po pádu nebo vynuceném ukončení AppLauncheru se osiřelé procesy ukončí při jeho dalším startu.
 - **Stop** posílá kill celému stromu procesů.
 - Log drží posledních **2 000 řádků**; starší se zahazují, ale číslování řádků při hledání zůstává správné.
 - Stav `Starting` přejde na `Running`, jakmile se v logu objeví naslouchající URL, nejpozději po 10 sekundách.
-- Zavření okna aplikaci jen schová do oznamovací oblasti — **běžící projekty pokračují**. Ukončit ji úplně jde přes tray menu. Aplikace běží v jediné instanci; spuštění druhé jen aktivuje tu první.
+- Windows: zavření okna aplikaci jen schová do oznamovací oblasti — **běžící projekty pokračují**. Ukončit ji úplně jde přes tray menu. Aplikace běží v jediné instanci; spuštění druhé jen aktivuje tu první.
+- macOS: zavření okna aplikaci neukončí — zůstane v Docku a v horní liště a **běžící projekty pokračují**. Okno vrátí klik na ikonu v Docku nebo „Otevřít AppLauncher“ v menu ikony v horní liště, kde je i počet běžících aplikací, „Zastavit vše“ a „Ukončit AppLauncher“. Úplně ji ukončí ⌘Q nebo „Ukončit“, a to včetně všech spuštěných projektů. Jedinou instanci hlídá samotný macOS.
 
 ## Nastavení
 
-Vše se ukládá do `%AppData%\AppLauncher\state.json`, tedy mimo instalační adresář — přežije aktualizaci i odinstalaci.
+Vše se ukládá do `%AppData%\AppLauncher\state.json` (na macOS `~/Library/Application Support/AppLauncher/state.json`), tedy mimo instalační adresář — přežije aktualizaci i odinstalaci.
 
 ```json
 {
@@ -137,20 +152,26 @@ Vše se ukládá do `%AppData%\AppLauncher\state.json`, tedy mimo instalační a
 
 ## Build ze zdrojů
 
-Potřebuješ .NET 10 SDK a MAUI workload:
+Potřebuješ .NET 10 SDK a MAUI workload. Projekt cílí na `net10.0-windows10.0.19041.0` při buildu na Windows a na `net10.0-maccatalyst` při buildu na macOS.
+
+**Windows:**
 
 ```bash
 dotnet workload install maui-windows
 ```
 
 ```bash
-dotnet build src/AppLauncher/AppLauncher.slnx -c Debug
+dotnet run --project src/AppLauncher/AppLauncher/AppLauncher.csproj -f net10.0-windows10.0.19041.0
 ```
 
-Spuštění z příkazové řádky:
+**macOS** (navíc Xcode odpovídající verzi MAUI workloadu):
 
 ```bash
-dotnet run --project src/AppLauncher/AppLauncher/AppLauncher.csproj -f net10.0-windows10.0.19041.0
+dotnet workload install maui
+```
+
+```bash
+dotnet build src/AppLauncher/AppLauncher/AppLauncher.csproj -t:Run -f net10.0-maccatalyst
 ```
 
 Při běhu z Visual Studia nebo z `dotnet run` je `UpdateManager.IsInstalled` false, takže se tlačítko aktualizace nezobrazí.
@@ -169,7 +190,9 @@ src/AppLauncher/AppLauncher/
 │                    GitDiffViewModel, UpdateViewModel
 ├── Views/           minimapa změn, template selektory pro diff
 ├── Converters/      XAML konvertory
-├── Platforms/Windows/  vstupní bod, tray ikona, single-instance mutex
+├── Platforms/Windows/  vstupní bod, tray ikona, single-instance mutex, RichEditBox log
+├── Platforms/MacCatalyst/  vstupní bod, Velopack bootstrap, PATH ze shellu,
+│                    UITextView log, výběr složky
 └── MainPage.xaml    celé UI
 ```
 
@@ -187,10 +210,10 @@ Aktuálně běžící verze je vidět v hlavičce vedle názvu aplikace. U nains
 
 ## Omezení
 
-- Pouze Windows. MAUI projekt cílí výhradně na `net10.0-windows10.0.19041.0`.
+- Windows a macOS (Mac Catalyst, zatím jen Apple Silicon). Po pádu AppLauncheru na macOS běží osiřelé procesy až do jeho dalšího spuštění.
 - Detekují se jen .NET projekty (`.csproj` s launch profilem). Node, Python ani Docker Compose ne.
 - Aplikace nestaví ani neobnovuje balíčky sama — `dotnet run` to udělá za ni se svými výchozími hodnotami.
-- Binárka není podepsaná.
+- Binárka není podepsaná (Windows) ani notarizovaná (macOS).
 - Bez automatizovaných testů.
 
 ## Licence

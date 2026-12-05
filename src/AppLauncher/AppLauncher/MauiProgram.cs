@@ -10,6 +10,12 @@ public static class MauiProgram
             .UseMauiApp<App>()
 #if WINDOWS
             .ConfigureMauiHandlers(handlers => handlers.AddHandler<Views.LogView, Views.LogViewHandler>())
+#elif MACCATALYST
+            .ConfigureMauiHandlers(handlers =>
+            {
+                handlers.AddHandler<Views.LogView, Views.LogViewHandler>();
+                handlers.AddHandler<Picker, Views.MacPickerHandler>();
+            })
 #endif
             .ConfigureFonts(fonts =>
             {

@@ -31,19 +31,54 @@ public sealed class AppStateStore
 
     public AppStateStore()
     {
-        string directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "AppLauncher");
-
-        Directory.CreateDirectory(directory);
-        this._filePath = Path.Combine(directory, "state.json");
+        Directory.CreateDirectory(SettingsDirectory);
+        this._filePath = Path.Combine(SettingsDirectory, "state.json");
 
         MigrateLegacyState(this._filePath);
     }
 
+    public static string SettingsDirectory
+    {
+        get { return Path.Combine(GetSettingsRoot(), "AppLauncher"); }
+    }
+
+    private static bool IsMac
+    {
+        get { return OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst(); }
+    }
+
+    private static string HomeDirectory
+    {
+        get { return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); }
+    }
+
+    private static string GetSettingsRoot()
+    {
+        if (IsMac)
+        {
+            return Path.Combine(HomeDirectory, "Library", "Application Support");
+        }
+
+        return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    }
+
+    private static string GetDefaultRepositoriesRoot()
+    {
+        if (IsMac)
+        {
+            string developer = Path.Combine(HomeDirectory, "Developer");
+            if (Directory.Exists(developer))
+            {
+                return developer;
+            }
+        }
+
+        return Path.Combine(HomeDirectory, "source", "repos");
+    }
+
     private static void MigrateLegacyState(string filePath)
     {
-        if (File.Exists(filePath))
+        if (IsMac || File.Exists(filePath))
         {
             return;
         }
@@ -74,10 +109,7 @@ public sealed class AppStateStore
                 return this._state.RepositoriesRoot;
             }
 
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "source",
-                "repos");
+            return GetDefaultRepositoriesRoot();
         }
         set
         {
